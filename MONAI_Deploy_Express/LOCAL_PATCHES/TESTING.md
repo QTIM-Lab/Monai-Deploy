@@ -9,7 +9,7 @@ Same block per mode; only the `switch.sh` line changes (`stock`, `pr`, `fixed`).
 ```bash
 LOCAL_SCRIPTS/reset.sh monai                                   # empty queues, MinIO, run history (Orthanc images kept)
 LOCAL_SCRIPTS/reset.sh orthanc                                 # wipe Orthanc state
-LOCAL_PATCHES/switch.sh stock                                  # stock | pr | fixed
+LOCAL_PATCHES/switch.sh fixed                                  # stock | pr | fixed
 LOCAL_SCRIPTS/load_aireadi.sh 7034 --replace                   # fresh participant in Orthanc, no results yet
 ( for s in $(curl -s -X POST http://127.0.0.1:18042/tools/find -d '{"Level":"Series","Query":{"PatientID":"7034","Modality":"OP"}}' | tr -d '[]",'); do curl -s -X POST http://127.0.0.1:18042/modalities/LATERALITY/store -d "{\"Resources\":[\"$s\"],\"Synchronous\":true}" >/dev/null & done; wait )   # laterality (SR)
 python3 LOCAL_SCRIPTS/runs.py --minutes 15                     # ~2 min later
@@ -19,7 +19,8 @@ python3 LOCAL_SCRIPTS/results.py 7034
 Same test for the other two models: replace the send line with one of these (one model per run, so the counts stay clean):
 
 ```bash
-( for s in $(curl -s -X POST http://127.0.0.1:18042/tools/find -d '{"Level":"Series","Query":{"PatientID":"7034","Modality":"OP"}}' | tr -d '[]",'); do curl -s -X POST http://127.0.0.1:18042/modalities/VESSELS/store -d "{\"Resources\":[\"$s\"],\"Synchronous\":true}" >/dev/null & done; wait )      # vessel segmentation (SEG)
+# Runs all at once and vessels will run out of GPU memory at that width, every time. This file was for testing PRs anyways...use send.py in LOCAL_SCRIPTS for a more realistic run.
+# ( for s in $(curl -s -X POST http://127.0.0.1:18042/tools/find -d '{"Level":"Series","Query":{"PatientID":"7034","Modality":"OP"}}' | tr -d '[]",'); do curl -s -X POST http://127.0.0.1:18042/modalities/VESSELS/store -d "{\"Resources\":[\"$s\"],\"Synchronous\":true}" >/dev/null & done; wait )      # vessel segmentation (SEG)
 ( for s in $(curl -s -X POST http://127.0.0.1:18042/tools/find -d '{"Level":"Series","Query":{"PatientID":"7034","Modality":"OP"}}' | tr -d '[]",'); do curl -s -X POST http://127.0.0.1:18042/modalities/DISC-FOVEA/store -d "{\"Resources\":[\"$s\"],\"Synchronous\":true}" >/dev/null & done; wait )   # disc/fovea detection (SR)
 ```
 

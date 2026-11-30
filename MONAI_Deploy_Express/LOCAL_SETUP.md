@@ -41,14 +41,26 @@ Auto-run: `ORTHANC_AUTOROUTE=on docker compose up -d orthanc` (why it's off: [or
 LOCAL_SCRIPTS/reset.sh orthanc|monai|all     # clear images | MONAI state | everything; re-registers
 python3 LOCAL_SCRIPTS/register.py            # after editing workflows/*.json or adding a MAP AE
 LOCAL_SCRIPTS/upload.sh <dicom folder>       # load DICOM (refuses while auto-run is on)
+LOCAL_SCRIPTS/load_aireadi.sh <id>... [--replace]   # load AI-READI participants (AIREADI_ROOT in .env)
 python3 LOCAL_SCRIPTS/results.py <MRN>...    # per patient: colour photos vs each model's results [--clear | --delete]
 python3 LOCAL_SCRIPTS/runs.py                # recent runs classified: succeeded / export stuck / router only / MAP failed
 python3 LOCAL_SCRIPTS/send.py --patient <MRN> | --study <UID> | --all  --modality OP \
-        [--ae LATERALITY|VESSELS|DISC-FOVEA|MONAI-DEPLOY] [--skip-done "aireadi-laterality 0.2.0"]
+        [--ae LATERALITY|VESSELS|DISC-FOVEA|MONAI-DEPLOY] [--skip-done "aireadi-laterality 0.2.0"] [--parallel N]
 ```
 
-`send.py`: one series at a time, waits for each run. Default AE `LATERALITY`; `MONAI-DEPLOY` = all models.
-~15–20 s per colour series, ~6 s per skipped one.
+Copy-paste examples (the line above is a template: `a|b` means pick one, it is not a shell pipe):
+```bash
+python3 LOCAL_SCRIPTS/send.py --patient 7034 --modality OP --ae VESSELS    --parallel 7  --skip-done "vascx-vessels 0.2.0"
+python3 LOCAL_SCRIPTS/send.py --patient 7034 --modality OP --ae LATERALITY --parallel 28 --skip-done "aireadi-laterality 0.2.0"
+python3 LOCAL_SCRIPTS/send.py --patient 7034 --modality OP --ae DISC-FOVEA --parallel 28 --skip-done "disc-fovea-detection 0.1.0"
+```
+
+`send.py`: default one series at a time, waits for each run (~15–20 s per colour series, ~6 s per skipped one).
+Default AE `LATERALITY`; `MONAI-DEPLOY` = all models. `--parallel N` (fixed IG/WM only) keeps up to N runs in
+progress, sending the next series as each finishes; N is bounded by GPU memory: each model has its own GPU (`GPU_<WORKFLOW>` in `.env`, applied by `register.py`;
+here laterality 0, vessels 1, disc/fovea 2; unset = 0), so vessels ~7, laterality/disc up to ~28. With `--skip-done` it then checks Orthanc for each sent series' result and
+lists those without; re-run the same command to resend only those. Use it for getting results; the all-at-once loop in
+[LOCAL_PATCHES/TESTING.md](LOCAL_PATCHES/TESTING.md) is a stress test (vessels at that width runs out of GPU memory).
 
 ## Everyday commands
 
@@ -79,7 +91,7 @@ docker container prune -f --filter label=org.monai.deploy.app-sdk    # exited MA
 
 | File | Change | Why |
 |---|---|---|
-| `.env` | ports on `127.0.0.1`; Orthanc 14242/18042; MinIO image; `ORTHANC_AUTOROUTE=off` | security; dashboard owns 4242/8042; image gone; export bug |
+| `.env` | ports on `127.0.0.1`; Orthanc 14242/18042; MinIO image; `ORTHANC_AUTOROUTE=off`; `AIREADI_ROOT`; `GPU_<WORKFLOW>` per model | security; dashboard owns 4242/8042; image gone; export bug; test data path; spread models over GPUs |
 | `.env` images, `LOCAL_PATCHES/` | `switch.sh stock\|pr\|fixed`: stock ghcr images, or builds of the fix branches in `../upstream/` (IG PR #544, WM `fix-parser-race`) | overlapping runs lost results |
 | `docker-compose.override.yml` | MinIO as root; Lua mount; `AUTOROUTE` switch; OHIF viewer on | Bitnami image; auto-run; see SR boxes on the image |
 | `configs/orthanc.json` | Lua, `StableAge` 15, modalities `LATERALITY`/`VESSELS`/`DISC-FOVEA`, `OverwriteInstances` false | auto-run; targeted runs; never replace results |

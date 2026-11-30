@@ -11,9 +11,14 @@
    Each AE also needs a matching DicomModalities entry in configs/orthanc.json.
 
 Workflow ids change when MongoDB is wiped, which is why the AEs are made here and not in config-ig.sh.
+
+GPU per model (host setting, not in the committed workflow files): each workflow's MAP task gets
+env_CUDA_VISIBLE_DEVICES from GPU_<WORKFLOW NAME> in .env (or the environment), e.g. GPU_FUNDUS_VESSELS=1;
+unset = 0. The Task Manager passes env_* into the MAP container, so that model's MAPs see only that GPU.
 """
 
 import json
+import os
 import sys
 import time
 import urllib.error
@@ -23,6 +28,28 @@ from pathlib import Path
 IG = "http://127.0.0.1:5000"
 WM = "http://127.0.0.1:5001"
 WORKFLOWS = Path(__file__).resolve().parent.parent / "workflows"
+ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
+
+
+def gpu_for(workflow_name):
+    """GPU_<NAME> (e.g. GPU_FUNDUS_VESSELS) from the environment or .env; default "0"."""
+    key = "GPU_" + workflow_name.upper().replace("-", "_")
+    if key in os.environ:
+        return os.environ[key]
+    for line in ENV_FILE.read_text().splitlines() if ENV_FILE.exists() else []:
+        if line.strip().startswith(key + "="):
+            return line.split("=", 1)[1].split("#", 1)[0].strip()
+    return "0"
+
+
+def with_gpu(wf):
+    """The workflow with env_CUDA_VISIBLE_DEVICES set on its docker (MAP) tasks. Always explicit, so a
+    changed or removed .env setting also updates a workflow registered earlier."""
+    gpu = gpu_for(wf["name"])
+    for task in wf["tasks"]:
+        if task.get("type") == "docker":
+            task.setdefault("args", {})["env_CUDA_VISIBLE_DEVICES"] = gpu
+    return wf, gpu
 
 # AE title (max 16 characters) -> workflow name
 MAP_AES = {"LATERALITY": "aireadi-laterality", "VESSELS": "fundus-vessels", "DISC-FOVEA": "disc-detection"}
@@ -71,23 +98,23 @@ def register_workflows():
     existing = {w["workflow"]["name"]: w for w in listing["data"]}
     ids = {}
     for path in sorted(WORKFLOWS.glob("*.json")):
-        wf = json.loads(path.read_text())
+        wf, gpu = with_gpu(json.loads(path.read_text()))
         name = wf["name"]
         if name in existing:
             current = existing[name]
             ids[name] = current["workflow_id"]
             if same(current["workflow"], wf):
-                print(f"workflow {name} {wf['version']}: unchanged")
+                print(f"workflow {name} {wf['version']}: unchanged (GPU {gpu})")
                 continue
             status, resp = call("PUT", f"{WM}/workflows/{current['workflow_id']}",
                                 {"original_workflow_name": name, "workflow": wf})
-            print(f"workflow {name} {wf['version']}: updated ({status})")
+            print(f"workflow {name} {wf['version']}: updated ({status}), GPU {gpu}")
         else:
             status, resp = call("POST", f"{WM}/workflows", wf)
             if status not in (200, 201):
                 sys.exit(f"workflow {name}: register failed ({status}): {resp}")
             ids[name] = resp["workflow_id"]
-            print(f"workflow {name} {wf['version']}: created")
+            print(f"workflow {name} {wf['version']}: created, GPU {gpu}")
     return ids
 
 
