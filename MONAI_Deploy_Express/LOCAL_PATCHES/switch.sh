@@ -13,7 +13,7 @@ cd "$(dirname "$0")/.."
 STOCK_IG=ghcr.io/project-monai/monai-deploy-informatics-gateway:0.5.1-3
 STOCK_WM=ghcr.io/project-monai/monai-deploy-workflow-manager:0.2.1-2
 PR_IG=monai-deploy-informatics-gateway:pr544-af5e15c
-FIX_WM=monai-deploy-workflow-manager:fix-parser-race-4e76602
+FIX_WM=monai-deploy-workflow-manager:fix-parser-race-ae49888
 
 case "${1:-}" in
   stock) IG=$STOCK_IG; WM=$STOCK_WM ;;

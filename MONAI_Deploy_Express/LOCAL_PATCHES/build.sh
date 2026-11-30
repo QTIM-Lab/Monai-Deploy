@@ -22,7 +22,7 @@ IG_TAG=monai-deploy-informatics-gateway:pr544-${IG_COMMIT:0:7}
 
 WM_URL=https://github.com/QTIM-Lab/monai-deploy-workflow-manager.git
 WM_REF=fix-parser-race
-WM_COMMIT=4e76602c   # git -C upstream/monai-deploy-workflow-manager rev-parse --short fix-parser-race
+WM_COMMIT=ae49888b   # git -C upstream/monai-deploy-workflow-manager rev-parse --short fix-parser-race
 WM_TAG=monai-deploy-workflow-manager:fix-parser-race-${WM_COMMIT:0:7}
 
 build() {  # name url ref commit tag dockerfile
