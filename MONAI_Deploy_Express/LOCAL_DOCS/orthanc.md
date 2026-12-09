@@ -39,7 +39,7 @@ Changes take effect on `docker compose restart orthanc`. Check it: `docker logs 
 
 ## Moving to the real Orthanc
 
-On that server: add modality `MONAI-DEPLOY` → this host:104, and an equivalent sender rule (Lua,
-Python plugin, whatever its admin prefers) that skips `MONAISCU`. Here: expose IG port 104 beyond
-`127.0.0.1` (firewalled to that host), re-register the IG source/destination
-([informatics-gateway.md](informatics-gateway.md)), drop the `orthanc` service.
+Another Orthanc on this host (e.g. the CU AAI dashboard's) is a switch in `.env`: [pacs.md](pacs.md).
+Express keeps this one as its practice PACS. On another server, additionally: expose IG port 104 beyond
+`127.0.0.1` (firewalled to that host), set `PACS_DICOM` to that server, and give it the modalities plus,
+if wanted, a sender rule (Lua, Python plugin, whatever its admin prefers) that skips `MONAISCU`.

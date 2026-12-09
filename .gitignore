@@ -5,6 +5,7 @@ __pycache__/
 */output/
 *.zip
 
+RUNBOOK.md
 
 # Secrets. .env.example is the committed contract; .env never is.
 .env
@@ -21,3 +22,4 @@ upstream/*
 
 # Slide figures and their script: kept locally for reuse, not versioned (captured in the team decks).
 VascX_App/slides/
+

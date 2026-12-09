@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Put the practice stack back to a known state. Every level is safe to re-run.
 #
-#   LOCAL_SCRIPTS/reset.sh orthanc   delete every patient from the practice Orthanc (stack keeps running)
+#   LOCAL_SCRIPTS/reset.sh orthanc   delete every patient from the practice Orthanc (stack keeps running).
+#                                    Always the practice one (mdl-orthanc), never PACS_URL: see LOCAL_DOCS/pacs.md
 #   LOCAL_SCRIPTS/reset.sh monai     wipe MONAI state (MongoDB runs/workflows/IG config, MinIO, RabbitMQ,
 #                                    task dirs, exited MAP containers), keep Orthanc's images, restart,
 #                                    re-register workflows + per-MAP AEs
@@ -12,7 +13,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 LEVEL=${1:?usage: reset.sh orthanc|monai|all}
-ORTHANC=http://127.0.0.1:18042
+ORTHANC=http://127.0.0.1:18042  # practice Orthanc only, never PACS_URL (LOCAL_DOCS/pacs.md)
 
 clear_orthanc() {
   local n=0
@@ -38,6 +39,8 @@ reset_stack() {  # $@ = .md subfolders to wipe
 case "$LEVEL" in
   orthanc) clear_orthanc ;;
   monai)   reset_stack mongodb minio rabbitmq mdtm mdig ;;
-  all)     reset_stack mongodb minio rabbitmq mdtm mdig orthanc ;;
+  all)     reset_stack mongodb minio rabbitmq mdtm mdig orthanc
+           # fresh practice Orthanc database: its change ids restart at 1, so drop its send.py --new bookmarks
+           python3 -c "import json,pathlib; p=pathlib.Path('.md/send_bookmarks.json'); m=json.loads(p.read_text()) if p.exists() else {}; m={k:v for k,v in m.items() if not k.startswith('$ORTHANC ')}; p.write_text(json.dumps(m,indent=1)+'\n') if p.exists() else None" ;;
   *)       echo "usage: reset.sh orthanc|monai|all" >&2; exit 2 ;;
 esac

@@ -12,3 +12,6 @@ services:
       - ./configs/orthanc-autoroute.lua:/etc/orthanc/autoroute.lua:ro
     environment:
       AUTOROUTE: ${ORTHANC_AUTOROUTE:-off}  # set in .env (off); on = auto-send every new series
+      # OHIF viewer (shipped in the -full image): opens a study from Orthanc Explorer 2 and draws
+      # TID 1500 SR regions (e.g. disc_detection's boxes) over the referenced photo.
+      OHIF_PLUGIN_ENABLED: "true"

@@ -1,0 +1,13 @@
+# PACS = the CU AAI dashboard's Orthanc. Enabled via COMPOSE_FILE in .env (see "PACS" there).
+# The gateway also joins the dashboard's network, so the dashboard Orthanc can C-STORE to
+# informatics-gateway:104 and the gateway can export results to dashboard-orthanc:4242 (an alias the
+# dashboard sets: its service name `orthanc` would clash with ours). The dashboard must be up first.
+services:
+  informatics-gateway:
+    networks:
+      dashboard: {}
+
+networks:
+  dashboard:
+    name: cu_aai_dashboard_default
+    external: true

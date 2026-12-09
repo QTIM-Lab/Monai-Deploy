@@ -15,6 +15,7 @@ Orthanc → MONAI Deploy Express → our MAPs → DICOM SR/SEG linked to the sou
 | `maps/README.md` | MAP contract, anatomy, adding a MAP |
 | `maps/aireadi_laterality/` | reference MAP; self-contained (`map_ops/` inside); `model_spec.py` is the only model-specific file |
 | `MONAI_Deploy_Express/LOCAL_SETUP.md` | one-page control sheet; detail in `LOCAL_DOCS/<service>.md` |
+| `MONAI_Deploy_Express/LOCAL_DOCS/pacs.md` | which Orthanc is the PACS (practice or dashboard, `.env`); Express never deletes from a non-practice PACS |
 | `AIREADI_Laterality_App/` | training code + `models/model/model.ts` (gitignored); tutorial MAP |
 | `shadow_mode/` | parked custom orchestrator; `python -m shadow_mode.run_map` still runs a MAP on local files |
 | Simple_Image_Processing, MedNIST_* | App SDK tutorials |

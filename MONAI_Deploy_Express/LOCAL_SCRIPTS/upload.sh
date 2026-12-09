@@ -10,7 +10,7 @@
 set -euo pipefail
 DIR=${1:?usage: upload.sh <dicom folder> [parallel]}
 PARALLEL=${2:-4}
-ORTHANC=http://127.0.0.1:18042
+ORTHANC=http://127.0.0.1:18042  # practice Orthanc only, never PACS_URL (LOCAL_DOCS/pacs.md)
 
 if [ "$(docker exec mdl-orthanc printenv AUTOROUTE 2>/dev/null)" != "off" ] && [ "${AUTORUN_OK:-}" != 1 ]; then
   echo "Auto-run is ON: every new series would start its own run at once, in parallel." >&2

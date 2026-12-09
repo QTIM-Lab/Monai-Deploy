@@ -7,10 +7,10 @@ start by the `configure-ig` service running `configs/config-ig.sh`. `.md/mdig/` 
 | Thing | Value | Set in |
 |---|---|---|
 | Listening AE | `MONAI-DEPLOY`, grouping per **series** (`0020,000E`), 5 s timeout; triggers every workflow whose `ae_title` matches | `config-ig.sh` |
-| Per-MAP AEs | `LATERALITY`, `VESSELS`: `workflows: [<that workflow's id>]` so only it runs; settings copied from `MONAI-DEPLOY` | `LOCAL_SCRIPTS/register.py` |
+| Per-MAP AEs | `LATERALITY`, `VESSELS`, `DISC-FOVEA`: `workflows: [<that workflow's id>]` so only it runs; settings copied from `MONAI-DEPLOY` | `LOCAL_SCRIPTS/register.py` |
 | Loop guard | AE `ignoredSopClasses`: SR 88.11/22/33/34/35, SEG 66.4 | `config-ig.sh` |
-| Accepted sender | source `ORTHANC` = AE `ORTHANC` @ 172.29.0.100 | `config-ig.sh` |
-| Export target | destination `ORTHANC` = 172.29.0.100:4242 | `config-ig.sh` |
+| Accepted sender | any (`rejectUnknownSources: false`); source `ORTHANC` @ 172.29.0.100 is registered but not required | `config-ig.sh` |
+| Export target | destination `ORTHANC` = the PACS: `PACS_DICOM` in `.env` (practice `orthanc:4242`), C-ECHOed ([pacs.md](pacs.md)) | `config-ig.sh` at start, then `LOCAL_SCRIPTS/register.py` |
 | Export AE (calling) | `MONAISCU` | `informatics-gateway.json` `dicom.scu` |
 | Disk watermark | 99 % (upstream 95) | `informatics-gateway.json` |
 

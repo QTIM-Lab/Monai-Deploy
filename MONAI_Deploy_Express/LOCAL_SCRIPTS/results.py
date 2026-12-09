@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Per patient: colour photos and how many have each model's result in the practice Orthanc.
+"""Per patient: colour photos and how many have each model's result in the PACS Orthanc (PACS_URL in .env).
 
     python3 LOCAL_SCRIPTS/results.py 1019 7115 7034            # table
     python3 LOCAL_SCRIPTS/results.py 1019 7115 7034 --clear    # delete their AI results first (photos stay)
-    python3 LOCAL_SCRIPTS/results.py 7115 --delete             # delete the whole patient (to re-upload with auto-run on)
+    python3 LOCAL_SCRIPTS/results.py 7115 --delete             # delete the whole patient (practice Orthanc only)
+    python3 LOCAL_SCRIPTS/results.py --all                     # table for every patient in the PACS (slow when it's big)
+    python3 LOCAL_SCRIPTS/results.py --all --clear             # delete every AI result series in the PACS, nothing else
 
 "expected" = colour photos a MAP can process: not Optomed Aurora (the SDK loader drops them: empty
 SeriesNumber) and not a mosaic (wider than 1.6:1). A complete run gives expected == each model's count.
@@ -14,7 +16,9 @@ import argparse
 import json
 import urllib.request
 
-ORTHANC = "http://127.0.0.1:18042"
+import pacs
+
+ORTHANC = pacs.connect()
 MODELS = {"laterality SR": "AI aireadi-laterality", "vessels SEG": "AI vascx-vessels", "disc/fovea SR": "AI disc-fovea-detection"}
 
 
@@ -26,10 +30,25 @@ def call(path, body=None, method=None):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("patients", nargs="+")
+    ap.add_argument("patients", nargs="*", metavar="MRN")
+    ap.add_argument("--all", action="store_true", help="every patient in the PACS")
     ap.add_argument("--clear", action="store_true", help="delete these patients' AI result series first")
     ap.add_argument("--delete", action="store_true", help="delete these patients entirely (photos and results)")
     args = ap.parse_args()
+    if args.delete and not pacs.IS_PRACTICE:
+        ap.error(f"--delete only works on the practice Orthanc; {ORTHANC} owns its patients (--clear is fine)")
+    if args.all == bool(args.patients):
+        ap.error("give MRNs or --all (not both)")
+    if args.all and args.delete:
+        ap.error("--all --delete would empty the Orthanc; use LOCAL_SCRIPTS/reset.sh orthanc (practice only)")
+    if args.all and args.clear:  # one query for all AI series; no per-patient table (could be thousands)
+        ai = call("/tools/find", {"Level": "Series", "Query": {"SeriesDescription": "AI *"}})
+        for orthanc_id in ai:
+            call(f"/series/{orthanc_id}", method="DELETE")
+        print(f"deleted {len(ai)} AI result series from {ORTHANC}")
+        return
+    if args.all:
+        args.patients = sorted({p["MainDicomTags"].get("PatientID", "") for p in call("/patients?expand")})
 
     print(f"{'patient':>9} {'colour':>7} {'expected':>9} " + " ".join(f"{m:>14}" for m in MODELS))
     for pid in args.patients:

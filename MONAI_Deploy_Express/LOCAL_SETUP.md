@@ -13,15 +13,22 @@ docker compose up -d   |   docker compose ps   |   docker compose down
 
 | Service | URL (localhost only; forward the port) | Login |
 |---|---|---|
-| Orthanc | http://127.0.0.1:18042 (DICOM 14242) | none |
+| Orthanc (practice PACS) | http://127.0.0.1:18042 (DICOM 14242) | none |
 | Informatics Gateway API | http://127.0.0.1:5000 (DICOM 104) | none |
 | Workflow Manager API | http://127.0.0.1:5001 | none |
 | RabbitMQ / MinIO | http://127.0.0.1:15672 / :9001 | admin/admin, minioadmin/minioadmin |
 
+## PACS: which Orthanc Express works against
+
+One PACS at a time, set in `.env` (`PACS_DICOM`, `PACS_URL`; dashboard lines are there, commented). Practice
+`mdl-orthanc` is the default; the dashboard's Orthanc is the other. Switch, then
+`docker compose up -d && python3 LOCAL_SCRIPTS/register.py`. Login for a real PACS: `export PACS_LOGIN=user:pass`
+or the scripts prompt (never in a file). Express only deletes from the practice Orthanc. [pacs.md](LOCAL_DOCS/pacs.md)
+
 ## How a scan flows
 
 ```
-send.py ─▶ IG AE MONAI-DEPLOY ─▶ every workflow ─▶ router ─▶ MAP ─▶ export ─▶ Orthanc (same study)
+send.py ─▶ IG AE MONAI-DEPLOY ─▶ every workflow ─▶ router ─▶ MAP ─▶ export ─▶ PACS (same study)
 send.py ─▶ IG AE LATERALITY / VESSELS / DISC-FOVEA ─▶ only that model's workflow
 ```
 
@@ -38,13 +45,13 @@ Auto-run: `ORTHANC_AUTOROUTE=on docker compose up -d orthanc` (why it's off: [or
 ## Scripts (`LOCAL_SCRIPTS/`, safe to re-run; system python is fine)
 
 ```bash
-LOCAL_SCRIPTS/reset.sh orthanc|monai|all     # clear images | MONAI state | everything; re-registers
+LOCAL_SCRIPTS/reset.sh orthanc|monai|all     # clear practice images | MONAI state | everything; re-registers
 python3 LOCAL_SCRIPTS/register.py            # after editing workflows/*.json or adding a MAP AE
-LOCAL_SCRIPTS/upload.sh <dicom folder>       # load DICOM (refuses while auto-run is on)
+LOCAL_SCRIPTS/upload.sh <dicom folder>       # load DICOM into practice Orthanc (refuses while auto-run is on)
 LOCAL_SCRIPTS/load_aireadi.sh <id>... [--replace]   # load AI-READI participants (AIREADI_ROOT in .env)
-python3 LOCAL_SCRIPTS/results.py <MRN>...    # per patient: colour photos vs each model's results [--clear | --delete]
+python3 LOCAL_SCRIPTS/results.py <MRN>... | --all   # per patient: colour photos vs each model's results [--clear | --delete]
 python3 LOCAL_SCRIPTS/runs.py                # recent runs classified: succeeded / export stuck / router only / MAP failed
-python3 LOCAL_SCRIPTS/send.py --patient <MRN> | --study <UID> | --all  --modality OP \
+python3 LOCAL_SCRIPTS/send.py --patient <MRN>... | --study <UID> | --all | --new  --modality OP \
         [--ae LATERALITY|VESSELS|DISC-FOVEA|MONAI-DEPLOY] [--skip-done "aireadi-laterality 0.2.0"] [--parallel N]
 ```
 
@@ -54,6 +61,10 @@ python3 LOCAL_SCRIPTS/send.py --patient 7034 --modality OP --ae VESSELS    --par
 python3 LOCAL_SCRIPTS/send.py --patient 7034 --modality OP --ae LATERALITY --parallel 28 --skip-done "aireadi-laterality 0.2.0"
 python3 LOCAL_SCRIPTS/send.py --patient 7034 --modality OP --ae DISC-FOVEA --parallel 28 --skip-done "disc-fovea-detection 0.1.0"
 ```
+
+`--new` = only series that became stable since the last `--new` run (Orthanc's change log; bookmark per PACS + AE +
+modality in `.md/send_bookmarks.json`; first run of each just sets it to now). For a hook after each import or cron; a second copy
+exits quietly. Hook: `send.py --new --modality OP --ae MONAI-DEPLOY --parallel 7 --skip-done "vascx-vessels 0.2.0" >> .md/send_new.log 2>&1 &`
 
 `send.py`: default one series at a time, waits for each run (~15–20 s per colour series, ~6 s per skipped one).
 Default AE `LATERALITY`; `MONAI-DEPLOY` = all models. `--parallel N` (fixed IG/WM only) keeps up to N runs in
@@ -93,6 +104,7 @@ docker container prune -f --filter label=org.monai.deploy.app-sdk    # exited MA
 |---|---|---|
 | `.env` | ports on `127.0.0.1`; Orthanc 14242/18042; MinIO image; `ORTHANC_AUTOROUTE=off`; `AIREADI_ROOT`; `GPU_<WORKFLOW>` per model | security; dashboard owns 4242/8042; image gone; export bug; test data path; spread models over GPUs |
 | `.env` images, `LOCAL_PATCHES/` | `switch.sh stock\|pr\|fixed`: stock ghcr images, or builds of the fix branches in `../upstream/` (IG PR #544, WM `fix-parser-race`) | overlapping runs lost results |
+| `.env` PACS block, `docker-compose.dashboard.yml`, `LOCAL_SCRIPTS/pacs.py` | **new**: choose the PACS; IG joins the dashboard network; scripts follow `PACS_URL` | demo against the dashboard's Orthanc |
 | `docker-compose.override.yml` | MinIO as root; Lua mount; `AUTOROUTE` switch; OHIF viewer on | Bitnami image; auto-run; see SR boxes on the image |
 | `configs/orthanc.json` | Lua, `StableAge` 15, modalities `LATERALITY`/`VESSELS`/`DISC-FOVEA`, `OverwriteInstances` false | auto-run; targeted runs; never replace results |
 | `configs/orthanc-autoroute.lua` | **new** | stand-in for a PACS routing rule |

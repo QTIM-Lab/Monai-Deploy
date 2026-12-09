@@ -10,6 +10,9 @@
    ignored SOP classes are copied from the MONAI-DEPLOY AE (configs/config-ig.sh is their source).
    Each AE also needs a matching DicomModalities entry in configs/orthanc.json.
 
+3. The IG export destination ORTHANC (where every workflow sends results) is pointed at PACS_DICOM from
+   .env (Docker host name:port, AE ORTHANC; LOCAL_SCRIPTS/pacs.py) and C-ECHOed. This is the PACS switch.
+
 Workflow ids change when MongoDB is wiped, which is why the AEs are made here and not in config-ig.sh.
 
 GPU per model (host setting, not in the committed workflow files): each workflow's MAP task gets
@@ -18,28 +21,22 @@ unset = 0. The Task Manager passes env_* into the MAP container, so that model's
 """
 
 import json
-import os
 import sys
 import time
 import urllib.error
 import urllib.request
 from pathlib import Path
 
+import pacs
+
 IG = "http://127.0.0.1:5000"
 WM = "http://127.0.0.1:5001"
 WORKFLOWS = Path(__file__).resolve().parent.parent / "workflows"
-ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
 
 
 def gpu_for(workflow_name):
     """GPU_<NAME> (e.g. GPU_FUNDUS_VESSELS) from the environment or .env; default "0"."""
-    key = "GPU_" + workflow_name.upper().replace("-", "_")
-    if key in os.environ:
-        return os.environ[key]
-    for line in ENV_FILE.read_text().splitlines() if ENV_FILE.exists() else []:
-        if line.strip().startswith(key + "="):
-            return line.split("=", 1)[1].split("#", 1)[0].strip()
-    return "0"
+    return pacs.env("GPU_" + workflow_name.upper().replace("-", "_"), "0")
 
 
 def with_gpu(wf):
@@ -140,6 +137,23 @@ def register_map_aes(ids):
         print(f"AE {ae} -> {workflow} ({ids[workflow][:8]}), grouping {template['grouping']}")
 
 
+def register_destination():
+    host, _, port = pacs.DICOM.rpartition(":")
+    want = {"name": "ORTHANC", "aeTitle": "ORTHANC", "hostIp": host, "port": int(port)}
+    status, current = call("GET", f"{IG}/config/destination/ORTHANC", ok=(200, 404))
+    if status == 200 and current and all(current.get(k) == v for k, v in want.items()):
+        print(f"destination ORTHANC: unchanged ({pacs.DICOM})")
+    else:
+        call("DELETE", f"{IG}/config/destination/ORTHANC", ok=(200, 404))
+        status, resp = call("POST", f"{IG}/config/destination", want)
+        if status not in (200, 201):
+            sys.exit(f"destination ORTHANC -> {pacs.DICOM}: create failed ({status}): {resp}")
+        print(f"destination ORTHANC -> {pacs.DICOM}")
+    status, resp = call("GET", f"{IG}/config/destination/cecho/ORTHANC")
+    print(f"destination ORTHANC C-ECHO: {'ok' if status == 200 else f'FAILED ({status}) {resp}'}")
+
+
 if __name__ == "__main__":
     wait_for_services()
+    register_destination()
     register_map_aes(register_workflows())
