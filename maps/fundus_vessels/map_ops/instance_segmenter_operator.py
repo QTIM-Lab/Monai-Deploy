@@ -8,7 +8,7 @@ a study, or many studies); the SEG writer keeps studies apart again on output.
 Model-agnostic. Everything model-specific comes from a `model_spec` module (see
 maps/fundus_vessels/model_spec.py for the reference one), which must provide:
 
-    MODEL_NAME     str, model folder under /opt/holoscan/models, holding exactly one .pt file
+    MODEL_NAME     str, model folder under /opt/holoscan/models, holding exactly one .ts (TorchScript) file
     MODEL_SHA256   str, that file's SHA-256; any other weights stop the MAP (see checked_model_file)
     segment(model, ds, device) -> np.ndarray (Rows, Columns) uint8 mask for one instance
     UnsupportedImage  exception segment raises for instances to skip
@@ -29,15 +29,15 @@ from pydicom import Dataset
 
 
 def checked_model_file(folder: Path, expected_sha256: str) -> Path:
-    """The one .pt file in folder, refusing it unless its SHA-256 is the expected one.
+    """The one .ts file in folder, refusing it unless its SHA-256 is the expected one.
 
     SEG UIDs depend on ALGORITHM_VERSION, not on the weights, so running other weights under the
     same version would give different masks under the same UIDs. This makes that impossible:
     new weights need a new MODEL_SHA256 in model_spec.py, edited together with the version.
     """
-    files = sorted(Path(folder).glob("*.pt"))
+    files = sorted(Path(folder).glob("*.ts"))
     if len(files) != 1:
-        raise RuntimeError(f"expected exactly one .pt file in {folder}, found {[f.name for f in files]}")
+        raise RuntimeError(f"expected exactly one .ts file in {folder}, found {[f.name for f in files]}")
     digest = hashlib.sha256()
     with open(files[0], "rb") as f:
         for chunk in iter(lambda: f.read(1 << 20), b""):

@@ -1,7 +1,7 @@
 """Disc + fovea boxes on an RGB fundus photo with the exported RetinaNet: the workspace prototype.
 
     import detector
-    model = detector.load_model()                # export/retinanet/*.pt, written by export_model.py
+    model = detector.load_model()                # export/retinanet/*.ts, written by export_model.py
     boxes = detector.detect(model, rgb)          # rgb: (H, W, 3) uint8, as pydicom 3 decodes it
     # {"disc": (x0, y0, x1, y1, score), "fovea": (...)}, in the photo's own pixels; a class is absent
     # when the model returned no box for it
@@ -38,7 +38,7 @@ def default_device() -> torch.device:
 
 
 def load_model(device: torch.device = None):
-    files = sorted(MODEL_DIR.glob("*.pt"))
+    files = sorted(MODEL_DIR.glob("*.ts"))
     if len(files) != 1:
         raise FileNotFoundError(f"expected one exported model in {MODEL_DIR}, found {files}: run export_model.py")
     return torch.jit.load(str(files[0]), map_location=device or default_device()).eval()

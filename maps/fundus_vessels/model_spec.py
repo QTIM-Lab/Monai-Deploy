@@ -39,12 +39,14 @@ from rtnls_fundusprep.mask_extraction import get_cfi_bounds
 # --- Identity --------------------------------------------------------------------------
 
 ALGORITHM_NAME = "vascx-vessels"
-# Our MAP version. The upstream model file is part of it: vessels_may26.pt, HF commit 962c83a.
+# Our MAP version. The upstream model file is part of it: vessels_may26.pt (saved as .ts), HF commit 962c83a.
 ALGORITHM_VERSION = "0.2.0"
 
-# Name of the model under /opt/holoscan/models: the folder in VascX_App/models/.
-MODEL_NAME = "vessels"
-# SHA-256 of the one .pt file in that folder (vessels_may26.pt). The MAP refuses to start on any
+# Model files: <warehouse>/model_versions/<ALGORITHM_VERSION>/<role>/<file>, packaged with
+# -m .../model_versions/<ALGORITHM_VERSION>. The version is picked by -m; MODEL_NAME is the role folder
+# inside it ("model" when there is one; a version could hold several, e.g. quality/ + classifier/).
+MODEL_NAME = "model"
+# SHA-256 of the one .ts file in that folder (vessels_may26.ts). The MAP refuses to start on any
 # other file: new weights mean editing this line, and with it ALGORITHM_VERSION.
 MODEL_SHA256 = "9f24c987c020718b344f8c8bd5155be38299cc4e2f323efafa72e6bca48cb052"
 
@@ -79,7 +81,7 @@ SELECTION_RULES = json.dumps(
 MAX_ASPECT_RATIO = 1.6
 
 # --- Inference: must match rtnls_inference for this model ------------------------------
-# Values from the config embedded in vessels_may26.pt (VascX_App/README.md shows how to read it).
+# Values from the config embedded in vessels_may26.ts (VascX_App/README.md shows how to read it).
 
 SQUARE_SIZE = 1024  # datamodule.test_transform.square_size; also inference.tracing_input_size
 MEAN = [0.485, 0.456, 0.406]  # test_transform.normalize = "imagenet"

@@ -32,8 +32,12 @@ from pydicom.sr.coding import Code
 ALGORITHM_NAME = "aireadi-laterality"
 ALGORITHM_VERSION = "0.2.0"  # 0.2.0: deterministic SR UIDs (same model weights as 0.1.0)
 
-# Name of the model under /opt/holoscan/models. "" means the only model packaged.
-MODEL_NAME = ""
+# Model files: <warehouse>/model_versions/<ALGORITHM_VERSION>/<role>/<file>, packaged with
+# -m .../model_versions/<ALGORITHM_VERSION>. The version is picked by -m; MODEL_NAME is the role folder
+# inside it ("model" when there is one; a version could hold several, e.g. quality/ + classifier/).
+MODEL_NAME = "model"
+# SHA-256 of that file: the MAP refuses to start on other weights.
+MODEL_SHA256 = "48a267f7c37a2faa374b582ec15e38b28637dde9738c5289d57ca080657b56bb"
 
 # --- Output: what the SR says ----------------------------------------------------------
 

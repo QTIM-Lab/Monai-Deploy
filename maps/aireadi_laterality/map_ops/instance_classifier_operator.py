@@ -4,6 +4,7 @@ Model-agnostic. Everything model-specific comes from a `model_spec` module (see
 maps/aireadi_laterality/model_spec.py for the reference one), which must provide:
 
     MODEL_NAME     str, model name under /opt/holoscan/models ("" = the only one)
+    MODEL_SHA256   optional str: refuse to start unless the model file has this SHA-256
     FINDING        Code, the concept being classified (e.g. SCT Laterality)
     CLASSES        list[Code], in the model's output index order
     CONFIDENCE     Code for the probability measurement, UNITY its unit
@@ -14,6 +15,7 @@ Suits 2D single-frame classifiers, colour or not. Volumetric models should use t
 SDK's DICOMSeriesToVolumeOperator instead, which is monochrome-only.
 """
 
+import hashlib
 import logging
 from typing import List, Tuple
 
@@ -48,6 +50,17 @@ class InstanceClassifierOperator(Operator):
                 f"see the app README."
             )
         self.model = app_context.models.get(model_spec.MODEL_NAME)
+        expected = getattr(model_spec, "MODEL_SHA256", None)
+        if expected:
+            digest = hashlib.sha256()
+            with open(self.model.path, "rb") as f:
+                for chunk in iter(lambda: f.read(1 << 20), b""):
+                    digest.update(chunk)
+            if digest.hexdigest() != expected:
+                raise RuntimeError(
+                    f"{self.model.path} has SHA-256 {digest.hexdigest()}, model_spec expects {expected}. "
+                    f"New weights: update MODEL_SHA256 and bump ALGORITHM_VERSION in model_spec.py."
+                )
         super().__init__(fragment, *args, **kwargs)
 
     def setup(self, spec: OperatorSpec):

@@ -8,7 +8,7 @@
                 their published notebooks do (huggingface.co/Eyened/vascx, notebooks/):
                   0_preprocess.ipynb           rtnls_fundusprep parallel_preprocess -> RGB + contrast-enhanced
                   1_segment_preprocessed.ipynb SegmentationEnsemble ... predict_preprocessed
-  NEW model     vessels_may26.pt: what the MAP deploys. Run with OUR code, vessels.py.
+  NEW model     vessels_may26.ts: what the MAP deploys. Run with OUR code, vessels.py.
   CHECK         the new model run with the authors' code too. It should equal ours (Dice ~0.999;
                 they use half precision, we use full), which shows vessels.py runs it faithfully.
 

@@ -4,7 +4,7 @@
     model = vessels.load_model()
     mask = vessels.segment(model, rgb)          # rgb: (H, W, 3) uint8
 
-Reproduces what upstream's rtnls_inference.SegmentationEnsemble does for vessels_may26.pt,
+Reproduces what upstream's rtnls_inference.SegmentationEnsemble does for vessels_may26.ts (upstream: vessels_may26.pt),
 in a few readable steps. maps/fundus_vessels/model_spec.py is the promoted copy of this
 code (plus DICOM decoding, selection rules and SEG codes); change it there too when this
 changes, and re-run compare_paper_model.py.
@@ -21,7 +21,7 @@ from rtnls_fundusprep.mask_extraction import get_cfi_bounds
 # so it has to be set before the model touches the GPU; importing this module does that.
 os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
 
-MODEL_FILE = Path(__file__).resolve().parent / "models" / "vessels" / "vessels_may26.pt"
+MODEL_FILE = Path(__file__).resolve().parent / "models" / "vessels" / "vessels_may26.ts"
 
 # From the config embedded in the model file (see README.md for how to read it).
 SQUARE_SIZE = 1024  # datamodule.test_transform.square_size; also inference.tracing_input_size

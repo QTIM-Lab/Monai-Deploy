@@ -29,7 +29,7 @@ Nothing here imports from `maps/`. The folder is self-contained, so the notebook
 
 | | |
 |---|---|
-| Model | VascX vessel segmentation, `vessels/vessels_may26.pt` (TorchScript) |
+| Model | VascX vessel segmentation, `vessels/vessels_may26.ts` (TorchScript; upstream names it `.pt`) |
 | Source | [huggingface.co/Eyened/vascx](https://huggingface.co/Eyened/vascx), commit `962c83a`; code [github.com/eyened/retinalysis-vascx](https://github.com/eyened/retinalysis-vascx) |
 | Paper | Vargas Quiros et al., *VascX Models: Deep Ensembles for Retinal Vascular Analysis From Color Fundus Images*, TVST 2025, [doi:10.1167/tvst.14.7.19](https://doi.org/10.1167/tvst.14.7.19) (preprint [arXiv:2409.16016](https://arxiv.org/abs/2409.16016)). Evaluates the older `vessels_july24` |
 | Licence | **AGPL-3.0** (weights and the `retinalysis-*` code). Fine for internal research; check before distributing. |
@@ -40,18 +40,18 @@ Nothing here imports from `maps/`. The folder is self-contained, so the notebook
 ## Fetch
 
 ```bash
-bash VascX_App/fetch_model.sh     # -> VascX_App/models/vessels/vessels_may26.pt, sha256-checked
+bash VascX_App/fetch_model.sh     # -> VascX_App/models/vessels/vessels_may26.ts, sha256-checked
 ```
 
 `models/` is gitignored. Package the MAP with `-m VascX_App/models`.
 
 ## Reading the embedded config
 
-The training and inference config travels inside the `.pt` file:
+The training and inference config travels inside the `.ts` file:
 
 ```python
 import json, torch
 extra = {"config.yaml": ""}
-torch.jit.load("VascX_App/models/vessels/vessels_may26.pt", map_location="cpu", _extra_files=extra)
+torch.jit.load("VascX_App/models/vessels/vessels_may26.ts", map_location="cpu", _extra_files=extra)
 print(json.loads(extra["config.yaml"])["inference"])
 ```

@@ -40,11 +40,13 @@ ALGORITHM_NAME = "disc-fovea-detection"
 # retinanet_20261105-151050, exported to TorchScript by Disc_Detection_App/export_model.py.
 ALGORITHM_VERSION = "0.1.0"
 
-# Name of the model under /opt/holoscan/models: the folder in Disc_Detection_App/export/.
-MODEL_NAME = "retinanet"
-# SHA-256 of the one .pt file in that folder. The MAP refuses to start on any other file: new
+# Model files: <warehouse>/model_versions/<ALGORITHM_VERSION>/<role>/<file>, packaged with
+# -m .../model_versions/<ALGORITHM_VERSION>. The version is picked by -m; MODEL_NAME is the role folder
+# inside it ("model" when there is one; a version could hold several, e.g. quality/ + classifier/).
+MODEL_NAME = "model"
+# SHA-256 of the one .ts file in that folder. The MAP refuses to start on any other file: new
 # weights mean editing this line, and with it ALGORITHM_VERSION.
-MODEL_SHA256 = "a25f87a10367598bb176ec5d6925447df626a637d1a78af7e995620078fc1e64"
+MODEL_SHA256 = "bb75430a51555ffe83d6e484a33b4d3fb5a04d2274160d012779b90c5c97d8db"  # re-export 2026-12-15, same weights
 
 # --- Output: what the SR says ----------------------------------------------------------
 

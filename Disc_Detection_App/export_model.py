@@ -3,7 +3,7 @@
     python export_model.py                                  # the chosen run, RetinaNet
     python export_model.py --run fasterrcnn_20261105-151050 # another run
 
-Writes export/retinanet/<run>.pt (gitignored, like the VascX weights) and prints its SHA-256, which
+Writes export/retinanet/<run>.ts (TorchScript; .ts = loadable by a MAP, .pt = training checkpoint) (gitignored, like the VascX weights) and prints its SHA-256, which
 goes into maps/disc_detection/model_spec.py as MODEL_SHA256. Then checks the exported model gives the
 same boxes as the original on a few cached test photos. export/ is what `monai-deploy package -m` takes:
 the App SDK accepts only folders in it, each holding exactly one file, so nothing else goes there.
@@ -42,7 +42,7 @@ def main() -> None:
     if MODEL_DIR.exists():
         shutil.rmtree(MODEL_DIR)  # one model per folder: the MAP refuses a folder with two
     MODEL_DIR.mkdir(parents=True)
-    out = MODEL_DIR / f"{args.run}.pt"
+    out = MODEL_DIR / f"{args.run}.ts"
     scripted.save(str(out))
     sha = hashlib.sha256(out.read_bytes()).hexdigest()
     print(f"{out}\nSHA-256 {sha}")
