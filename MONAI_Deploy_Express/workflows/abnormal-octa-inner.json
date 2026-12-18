@@ -1,0 +1,84 @@
+{
+	"name": "abnormal-octa-inner",
+	"version": "1.0.0",
+	"dataRetentionDays": 1,
+	"description": "Abnormal inner-retina OCTA classifier (Scott Kinder's E09, two ConvNeXt-Tiny encoders): router keeps OCT en face series, the MAP pairs superficial + deep slabs and writes one SR per pair (Normal/Abnormal + probability) linked to both, export C-STOREs them back to Orthanc",
+	"informatics_gateway": {
+		"ae_title": "MONAI-DEPLOY",
+		"data_origins": [
+			"ORTHANC"
+		],
+		"export_destinations": [
+			"ORTHANC"
+		]
+	},
+	"tasks": [
+		{
+			"id": "router",
+			"description": "Only OCT en face series (Modality OPTENF) go to the classifier; a payload is one series (IG groups per series), so a pair is found only if both slabs are in that series",
+			"type": "router",
+			"task_destinations": [
+				{
+					"name": "octa-inner",
+					"conditions": [
+						"{{ context.dicom.series.any('0008','0060') }} == 'OPTENF'"
+					]
+				}
+			]
+		},
+		{
+			"id": "octa-inner",
+			"description": "abnormal_octa_inner MAP (maps/abnormal_octa_inner): any DICOM tree in, one SR per superficial/deep en face pair out",
+			"type": "docker",
+			"args": {
+				"container_image": "abnormal_octa_inner-x64-workstation-dgpu-linux-amd64:1.0.0",
+				"server_url": "unix:///var/run/docker.sock",
+				"entrypoint": "/bin/bash,-c",
+				"command": "python3 -u /opt/holoscan/app",
+				"task_timeout_minutes": "30",
+				"temp_storage_container_path": "/var/lib/mde/",
+				"env_HOLOSCAN_INPUT_PATH": "/var/holoscan/input/",
+				"env_HOLOSCAN_OUTPUT_PATH": "/var/holoscan/output/"
+			},
+			"artifacts": {
+				"input": [
+					{
+						"name": "env_HOLOSCAN_INPUT_PATH",
+						"value": "{{ context.input.dicom }}"
+					}
+				],
+				"output": [
+					{
+						"name": "env_HOLOSCAN_OUTPUT_PATH",
+						"mandatory": false
+					}
+				]
+			},
+			"task_destinations": [
+				{
+					"name": "export-octa-inner-sr"
+				}
+			]
+		},
+		{
+			"id": "export-octa-inner-sr",
+			"description": "C-STORE the MAP's output folder (DICOM SR only) back to Orthanc; own task name so it can't collide with the other workflows' exports",
+			"type": "export",
+			"export_destinations": [
+				{
+					"Name": "ORTHANC"
+				}
+			],
+			"artifacts": {
+				"input": [
+					{
+						"name": "export-dicom",
+						"value": "{{ context.executions.octa-inner.artifacts.env_HOLOSCAN_OUTPUT_PATH }}",
+						"mandatory": false
+					}
+				],
+				"output": []
+			}
+		}
+	]
+}

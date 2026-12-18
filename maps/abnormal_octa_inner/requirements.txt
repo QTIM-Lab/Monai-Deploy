@@ -1,0 +1,14 @@
+# Same SDK/runtime baseline as canonical CFP MAP; verify Pillow against original inference environment.
+monai-deploy-app-sdk==4.0.0
+holoscan-cu13==4.2.0
+monai>=1.2.0
+setuptools>=59.5.0
+pydicom==3.0.2
+highdicom==0.28.2
+torch==2.13.0
+numpy==2.5.1
+# Replace with exact original Pillow version after checking parity (PIL resize is model-specific).
+Pillow>=9.1.0
+pylibjpeg==2.1.0
+pylibjpeg-libjpeg==2.4.0
+pylibjpeg-openjpeg==2.5.0

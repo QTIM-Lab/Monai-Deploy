@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.ts
+*.pt
+*.dcm
+*.png
+models/
+input*/
+output*/
+export_audit.json
