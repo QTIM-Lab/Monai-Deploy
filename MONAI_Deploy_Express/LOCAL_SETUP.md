@@ -29,7 +29,7 @@ or the scripts prompt (never in a file). Express only deletes from the practice 
 
 ```
 send.py ─▶ IG AE MONAI-DEPLOY ─▶ every workflow ─▶ router ─▶ MAP ─▶ export ─▶ PACS (same study)
-send.py ─▶ IG AE LATERALITY / VESSELS / DISC-FOVEA ─▶ only that model's workflow
+send.py ─▶ IG AE LATERALITY / VESSELS / DISC-FOVEA / ABNORMAL-OD / OCTA-INNER ─▶ only that model's workflow
 ```
 
 | Filter | Where | Rule |
@@ -52,7 +52,7 @@ LOCAL_SCRIPTS/load_aireadi.sh <id>... [--replace]   # load AI-READI participants
 python3 LOCAL_SCRIPTS/results.py <MRN>... | --all   # per patient: colour photos vs each model's results [--clear | --delete]
 python3 LOCAL_SCRIPTS/runs.py                # recent runs classified: succeeded / export stuck / router only / MAP failed
 python3 LOCAL_SCRIPTS/send.py --patient <MRN>... | --study <UID> | --all | --new  --modality OP \
-        [--ae LATERALITY|VESSELS|DISC-FOVEA|MONAI-DEPLOY] [--skip-done "aireadi-laterality 0.2.0"] [--parallel N]
+        [--ae LATERALITY|VESSELS|DISC-FOVEA|ABNORMAL-OD|OCTA-INNER|MONAI-DEPLOY] [--skip-done "aireadi-laterality 0.2.0"] [--parallel N]
 ```
 
 Copy-paste examples (the line above is a template: `a|b` means pick one, it is not a shell pipe):
@@ -106,9 +106,9 @@ docker container prune -f --filter label=org.monai.deploy.app-sdk    # exited MA
 | `.env` images, `LOCAL_PATCHES/` | `switch.sh stock\|pr\|fixed`: stock ghcr images, or builds of the fix branches in `../upstream/` (IG PR #544, WM `fix-parser-race`) | overlapping runs lost results |
 | `.env` PACS block, `docker-compose.dashboard.yml`, `LOCAL_SCRIPTS/pacs.py` | **new**: choose the PACS; IG joins the dashboard network; scripts follow `PACS_URL` | demo against the dashboard's Orthanc |
 | `docker-compose.override.yml` | MinIO as root; Lua mount; `AUTOROUTE` switch; OHIF viewer on | Bitnami image; auto-run; see SR boxes on the image |
-| `configs/orthanc.json` | Lua, `StableAge` 15, modalities `LATERALITY`/`VESSELS`/`DISC-FOVEA`, `OverwriteInstances` false | auto-run; targeted runs; never replace results |
+| `configs/orthanc.json` | Lua, `StableAge` 15, modalities `LATERALITY`/`VESSELS`/`DISC-FOVEA`/`ABNORMAL-OD`/`OCTA-INNER`, `OverwriteInstances` false | auto-run; targeted runs; never replace results |
 | `configs/orthanc-autoroute.lua` | **new** | stand-in for a PACS routing rule |
 | `configs/informatics-gateway.json` | `watermarkPercent` 99 | full disk |
 | `configs/config-ig.sh` | grouping per series, `ignoredSopClasses` | correct routing; loop guard |
-| `workflows/*.json` | **new**: laterality (SR), fundus-vessels (SEG), disc-detection (SR with boxes) | the pipelines |
+| `workflows/*.json` | **new**: laterality (SR), fundus-vessels (SEG), disc-detection (SR with boxes), abnormal-cfp-od (SR), abnormal-octa-inner (SR per OCTA pair) | the pipelines |
 | `LOCAL_SETUP.md`, `LOCAL_DOCS/`, `LOCAL_SCRIPTS/` | **new** | this |

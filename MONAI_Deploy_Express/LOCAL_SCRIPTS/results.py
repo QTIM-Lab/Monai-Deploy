@@ -19,7 +19,9 @@ import urllib.request
 import pacs
 
 ORTHANC = pacs.connect()
-MODELS = {"laterality SR": "AI aireadi-laterality", "vessels SEG": "AI vascx-vessels", "disc/fovea SR": "AI disc-fovea-detection"}
+MODELS = {"laterality SR": "AI aireadi-laterality", "vessels SEG": "AI vascx-vessels", "disc/fovea SR": "AI disc-fovea-detection",
+          "abnormal OD SR": "AI abnormal-cfp-od",
+          "abnormal OCTA SR": "AI abnormal-octa-inner"}
 
 
 def call(path, body=None, method=None):

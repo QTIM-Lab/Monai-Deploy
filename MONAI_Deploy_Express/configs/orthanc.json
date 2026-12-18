@@ -53,6 +53,16 @@
       "DISC-FOVEA",
       "informatics-gateway",
       104
+    ],
+    "ABNORMAL-OD": [
+      "ABNORMAL-OD",
+      "informatics-gateway",
+      104
+    ],
+    "OCTA-INNER": [
+      "OCTA-INNER",
+      "informatics-gateway",
+      104
     ]
   },
   "DicomModalitiesInDatabase": false,

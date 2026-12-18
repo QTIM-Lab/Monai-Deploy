@@ -49,7 +49,9 @@ def with_gpu(wf):
     return wf, gpu
 
 # AE title (max 16 characters) -> workflow name
-MAP_AES = {"LATERALITY": "aireadi-laterality", "VESSELS": "fundus-vessels", "DISC-FOVEA": "disc-detection"}
+MAP_AES = {"LATERALITY": "aireadi-laterality", "VESSELS": "fundus-vessels", "DISC-FOVEA": "disc-detection",
+           "ABNORMAL-OD": "abnormal-cfp-od",
+           "OCTA-INNER": "abnormal-octa-inner"}
 
 
 def call(method, url, body=None, ok=(200, 201)):
